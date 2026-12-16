@@ -97,6 +97,10 @@ npm test
 | :---: | :---: | :---: |
 | ![Landing Page](docs/screenshots/landing.png) | ![Generated Portfolio Desktop](docs/screenshots/portfolio-desktop.png) | ![Generated Portfolio Mobile](docs/screenshots/portfolio-mobile.png) |
 
+| ATS Resume Scanner | Neo-Brutalist Template | Editorial Newspaper Template | Swiss Grid Template |
+| :---: | :---: | :---: | :---: |
+| ![ATS Resume Scanner](docs/screenshots/ats-scanner.jpg) | ![Neo-Brutalist Template](docs/screenshots/template-brutalist.jpg) | ![Editorial Newspaper Template](docs/screenshots/template-editorial.png) | ![Swiss Grid Template](docs/screenshots/template-swiss.png) |
+
 ---
 
 Portfolio.io is an end-to-end full-stack web platform and AI career companion built for developers, software engineers, and tech professionals. Beyond traditional static site generators, Portfolio.io pairs **20 production-grade reactive templates** with real-time visual drag-and-drop customization, **RAG-powered recruiter chatbots**, interactive **AI mock interviewers**, **ATS resume scoring**, version history snapshotting, and **Kanban application tracking**.
