@@ -254,36 +254,64 @@ export const checkAtsScore = async (req, res) => {
     Resume Text:
     ${extractedText}`;
 
-    const response = await generateGeminiContent({
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          required: ['atsScore', 'formattingScore', 'contentScore', 'summary', 'mistakes', 'improvements', 'missingKeywords'],
-          properties: {
-            atsScore: { type: Type.INTEGER },
-            formattingScore: { type: Type.INTEGER },
-            contentScore: { type: Type.INTEGER },
-            summary: { type: Type.STRING },
-            mistakes: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING }
-            },
-            improvements: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING }
-            },
-            missingKeywords: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING }
+    let parsedData;
+    try {
+      const response = await generateGeminiContent({
+        contents: prompt,
+        config: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            required: ['atsScore', 'formattingScore', 'contentScore', 'summary', 'mistakes', 'improvements', 'missingKeywords'],
+            properties: {
+              atsScore: { type: Type.INTEGER },
+              formattingScore: { type: Type.INTEGER },
+              contentScore: { type: Type.INTEGER },
+              summary: { type: Type.STRING },
+              mistakes: { type: Type.ARRAY, items: { type: Type.STRING } },
+              improvements: { type: Type.ARRAY, items: { type: Type.STRING } },
+              missingKeywords: { type: Type.ARRAY, items: { type: Type.STRING } }
             }
           }
         }
-      }
-    });
+      });
+      parsedData = JSON.parse(response.text);
+    } catch (aiErr) {
+      console.warn('[ATS Check] Gemini unavailable, using deterministic ATS audit:', aiErr?.message);
+      const lower = extractedText.toLowerCase();
+      const hasEmail = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i.test(extractedText);
+      const hasPhone = /\d{7,}/.test(extractedText);
+      const hasMetrics = /\d+%|\$\d+|\d+\+/.test(extractedText);
+      const sections = ['education', 'experience', 'skills', 'projects'].filter((s) => lower.includes(s));
+      const formattingScore = Math.min(95, 55 + sections.length * 10);
+      const contentScore = Math.min(95, 50 + (hasEmail ? 10 : 0) + (hasPhone ? 10 : 0) + (hasMetrics ? 15 : 0) + (extractedText.length > 600 ? 10 : 0));
+      const atsScore = Math.round((formattingScore + contentScore) / 2);
 
-    const parsedData = JSON.parse(response.text);
+      const mistakes = [];
+      if (!hasEmail) mistakes.push('Missing a clearly formatted email address.');
+      if (!hasPhone) mistakes.push('Missing a phone number in the contact header.');
+      if (!hasMetrics) mistakes.push('Few quantifiable metrics (%, numbers, impact) detected in bullet points.');
+      if (sections.length < 4) mistakes.push('One or more standard headings (Education, Experience, Skills, Projects) were not detected.');
+
+      const improvements = [
+        'Start experience and project bullets with strong action verbs and measurable results.',
+        'Keep section headings standard (Summary, Education, Experience, Skills, Projects) for ATS parsers.',
+      ];
+
+      const candidateKeywords = ['TypeScript', 'Docker', 'CI/CD', 'REST API', 'SQL', 'Git', 'Testing', 'Cloud'];
+      const missingKeywords = candidateKeywords.filter((k) => !lower.includes(k.toLowerCase())).slice(0, 5);
+
+      parsedData = {
+        atsScore,
+        formattingScore,
+        contentScore,
+        summary: 'Generated using deterministic ATS heuristics because AI scoring was unavailable.',
+        mistakes: mistakes.length ? mistakes : ['No critical formatting issues detected.'],
+        improvements,
+        missingKeywords,
+      };
+    }
+
     return res.status(200).json({ success: true, data: parsedData });
 
   } catch (error) {

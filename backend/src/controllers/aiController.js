@@ -58,10 +58,24 @@ Text to polish:
 "${text}"`;
         }
 
-        const response = await ai.models.generateContent({
-            model: 'gemini-3.6-flash',
-            contents: prompt,
-        });
+        let response = null;
+        const modelCandidates = Array.from(
+            new Set([process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.6-flash'].filter(Boolean))
+        );
+        let lastModelErr = null;
+        for (const model of modelCandidates) {
+            try {
+                response = await Promise.race([
+                    ai.models.generateContent({ model, contents: prompt }),
+                    new Promise((_, reject) => setTimeout(() => reject(new Error('AI timeout')), 15000))
+                ]);
+                if (response?.text) break;
+            } catch (mErr) {
+                lastModelErr = mErr;
+                console.warn(`[Polish AI] Model ${model} failed:`, mErr.message);
+            }
+        }
+        if (!response) throw lastModelErr || new Error('All AI models failed');
 
         const polishedText = response.text ? response.text.trim() : text;
 

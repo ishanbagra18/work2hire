@@ -92,6 +92,11 @@ flowchart LR
 npm test
 ```
 
+### Screenshots
+| Landing Page | Generated Portfolio (Desktop) | Generated Portfolio (Mobile) |
+| :---: | :---: | :---: |
+| ![Landing Page](docs/screenshots/landing.png) | ![Generated Portfolio Desktop](docs/screenshots/portfolio-desktop.png) | ![Generated Portfolio Mobile](docs/screenshots/portfolio-mobile.png) |
+
 ---
 
 Portfolio.io is an end-to-end full-stack web platform and AI career companion built for developers, software engineers, and tech professionals. Beyond traditional static site generators, Portfolio.io pairs **20 production-grade reactive templates** with real-time visual drag-and-drop customization, **RAG-powered recruiter chatbots**, interactive **AI mock interviewers**, **ATS resume scoring**, version history snapshotting, and **Kanban application tracking**.
