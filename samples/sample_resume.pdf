@@ -1,0 +1,46 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj
+4 0 obj << /Length 1620 >> stream
+BT /F1 11 Tf 48 760 Td (Alex Sharma) Tj
+0 -15 Td (Full-Stack Software Engineer) Tj
+0 -15 Td (alex.sharma@example.com | +91-9876543210 | Bengaluru, India) Tj
+0 -15 Td (https://linkedin.com/in/alex-sharma | https://github.com/alex-sharma) Tj
+0 -15 Td (Summary) Tj
+0 -15 Td (Final-year Computer Science student focused on building reliable web applications and REST APIs.) Tj
+0 -15 Td (Education) Tj
+0 -15 Td (National Institute of Technology, Jaipur | 2022 - 2026) Tj
+0 -15 Td (B.Tech in Computer Science and Engineering | CGPA: 8.9/10) Tj
+0 -15 Td (Experience) Tj
+0 -15 Td (Software Engineering Intern | CloudScale Systems | May 2025 - Jul 2025) Tj
+0 -15 Td (- Built a Node.js webhook ingestion pipeline reducing processing latency by 35%.) Tj
+0 -15 Td (- Wrote unit and integration tests using Vitest and Supertest.) Tj
+0 -15 Td (Skills) Tj
+0 -15 Td (Languages: JavaScript, TypeScript, Python, SQL) Tj
+0 -15 Td (Frameworks: React, Node.js, Express, Tailwind CSS) Tj
+0 -15 Td (Tools: Git, Docker, PostgreSQL) Tj
+0 -15 Td (Projects) Tj
+0 -15 Td (ResumeFlow | React, Express, Gemini API | https://github.com/alex-sharma/resumeflow) Tj
+0 -15 Td (- Automated PDF resume parsing and static portfolio generation without manual forms.) Tj
+0 -15 Td (PulseBoard | TypeScript, PostgreSQL | https://github.com/alex-sharma/pulseboard) Tj
+0 -15 Td (- Real-time incident status dashboard with webhook alerts and uptime metrics.) Tj
+0 -15 Td (Certifications) Tj
+0 -15 Td (AWS Certified Cloud Practitioner - Amazon Web Services - 2025) Tj
+0 -15 Td (Achievements) Tj
+0 -15 Td (- Winner, Smart Campus Hackathon 2025 among 120 teams.) Tj
+ET
+endstream endobj
+5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001913 00000 n 
+trailer << /Size 6 /Root 1 0 R >>
+startxref
+1983
+%%EOF

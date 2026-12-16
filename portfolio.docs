@@ -1,0 +1,517 @@
+# Portfolio.io (Portfolio.ai) — Complete Project Documentation & Interview Master Guide
+
+> **Note:** This documentation is written directly from the actual codebase (`backend/src/*`, `frontend/vite-project/src/*`, `backend/supabase-schema.sql`, `package.json`, `render.yaml`, `vercel.json`). Every file path, endpoint, package version, and architectural detail reflects what is implemented in the repository.
+
+---
+
+## Table of Contents
+
+1. [Project Overview & Elevator Pitch](#1-project-overview--elevator-pitch)
+2. [Complete Tech Stack & Architectural Rationale](#2-complete-tech-stack--architectural-rationale)
+3. [Repository Structure](#3-repository-structure)
+4. [High-Level System Architecture & Data Flow](#4-high-level-system-architecture--data-flow)
+5. [Database Design (PostgreSQL / Supabase + Qdrant Vector DB)](#5-database-design-postgresql--supabase--qdrant-vector-db)
+6. [Deep-Dive: Every Feature & How It Is Built](#6-deep-dive-every-feature--how-it-is-built)
+   - [6.1 Authentication, OAuth, 2FA OTP & Password Reset](#61-authentication-oauth-2fa-otp--password-reset)
+   - [6.2 AI Resume Parser & ATS Score Checker](#62-ai-resume-parser--ats-score-checker)
+   - [6.3 Recruiter RAG Chatbot & Vector Search Pipeline](#63-recruiter-rag-chatbot--vector-search-pipeline)
+   - [6.4 Portfolio Copilot (`Cmd+K`) with Gemini Function Calling](#64-portfolio-copilot-cmdk-with-gemini-function-calling)
+   - [6.5 20-Template Universal Engine & Visual Customizer](#65-20-template-universal-engine--visual-customizer)
+   - [6.6 Portfolio CRUD, Versioning, Custom Slugs, Passcode Links & OG Images](#66-portfolio-crud-versioning-custom-slugs-passcode-links--og-images)
+   - [6.7 AI Career Suite (Polisher, JD Matcher, Critique, Cover Letter, Mock Interview, Job Tracker)](#67-ai-career-suite-polisher-jd-matcher-critique-cover-letter-mock-interview-job-tracker)
+   - [6.8 Entitlements, Quotas, Rate Limiting & Stripe Billing](#68-entitlements-quotas-rate-limiting--stripe-billing)
+   - [6.9 Analytics & Recruiter Lead Capture](#69-analytics--recruiter-lead-capture)
+   - [6.10 Build, Deployment & Testing](#610-build-deployment--testing)
+7. [Complete API Endpoints Reference](#7-complete-api-endpoints-reference)
+8. [Frontend Routes Matrix](#8-frontend-routes-matrix)
+9. [Comprehensive Interview Questions & Detailed Answers](#9-comprehensive-interview-questions--detailed-answers)
+   - [Part A: Project Overview & System Architecture](#part-a-project-overview--system-architecture)
+   - [Part B: AI, LLMs, Structured Outputs & RAG Deep-Dive](#part-b-ai-llms-structured-outputs--rag-deep-dive)
+   - [Part C: Backend, Database, Rate Limiting & Billing](#part-c-backend-database-rate-limiting--billing)
+   - [Part D: Frontend, React 19, Templates & UX Engineering](#part-d-frontend-react-19-templates--ux-engineering)
+   - [Part E: Security, Edge Cases & Production Trade-offs](#part-e-security-edge-cases--production-trade-offs)
+
+---
+
+## 1. Project Overview & Elevator Pitch
+
+**Portfolio.io (Portfolio.ai)** is a full-stack, AI-powered developer portfolio builder and career suite. It transforms raw `.pdf` or `.docx` resumes into live, customizable, recruiter-ready portfolio websites backed by a **Retrieval-Augmented Generation (RAG)** chatbot, an in-app **Gemini Function-Calling Copilot (`Cmd+K`)**, **20 distinct responsive templates**, **version snapshotting**, **passcode/expiring private links**, and an **AI Career Suite** (ATS Checker, Job Description Matcher, AI Critique, Cover Letter Generator, Mock Interview Simulator, and Kanban Job Tracker).
+
+### 30-Second Interview Pitch
+> *"I built Portfolio.io, a full-stack AI portfolio platform using React 19, Express, Supabase PostgreSQL, Qdrant Vector DB, and Google Gemini. Users upload a PDF or DOCX resume, which is parsed into a strict JSON schema via Gemini to auto-populate any of 20 lazy-loaded portfolio templates. Every published portfolio gets an embedded RAG recruiter chatbot that chunks the candidate's profile, embeds it with `text-embedding-004`, stores 768-dim vectors in Qdrant, and uses Maximal Marginal Relevance (MMR) + query condensing to answer recruiter questions without hallucinating—with a graceful fallback to Supabase if Qdrant is offline. On top of that, I built a `Cmd+K` Portfolio Copilot using Gemini Function Calling, version history snapshots, passcode-protected expiring links, dynamic SVG Open Graph image generation, per-user rate limiting, and Stripe-gated Pro entitlements."*
+
+---
+
+## 2. Complete Tech Stack & Architectural Rationale
+
+### Frontend (`frontend/vite-project/package.json`)
+| Technology | Version | Role & Why Chosen |
+|---|---|---|
+| **React** | `^19.2.6` | Component-based UI with `React.lazy` & `Suspense` code splitting across 20 templates and dashboard pages. |
+| **Vite** | `^6.2.0` | Fast HMR in development and optimized Rollup production bundling. |
+| **React Router DOM** | `^7.16.0` | Client-side routing with `ProtectedRoute`, `PublicOnlyRoute`, and public slug routes (`/p/:slug`). |
+| **Tailwind CSS** | `^4.3.0` | Utility-first styling combined with CSS variables (`--neo-text`, glassmorphism, dark/light themes). |
+| **Framer Motion** | `^12.42.2` | Route transitions (`AnimatePresence`), layout animations in `SectionOrderCustomizer`, micro-interactions. |
+| **GSAP & Lenis** | `^3.15.0` / `^1.3.26` | Smooth scrolling (`lenis`) and timeline/scroll-triggered animations (`gsap`). |
+| **Three.js / R3F / Vanta** | `^0.185.1` / `^9.7.0` | Interactive 3D/WebGL backgrounds and visual effects in select templates and landing hero. |
+| **@dnd-kit/core & sortable** | `^6.3.1` / `^10.0.0` | Accessible drag-and-drop primitives for reordering and interactive UI lists. |
+| **Sonner** | `^2.0.8` | Non-blocking toast notifications (`<Toaster richColors position="top-right" />`). |
+| **Lucide React** | `^1.23.0` | Crisp, tree-shakeable SVG icon library. |
+| **React GitHub Calendar** | `^5.0.8` | Live GitHub contribution graph embedded in portfolios (`GitHubActivity.jsx`). |
+| **QRCode.react** | `^4.2.0` | Generates scannable QR codes in `ShareModal.jsx` for instant mobile/resume sharing. |
+| **Axios** | `^1.18.1` | HTTP client alongside native `fetch` for API communication. |
+| **Canvas Confetti** | `^1.9.4` | Celebration micro-interaction upon publishing/upgrading. |
+| **Mammoth** | `^1.12.0` | Client-side DOCX utility support. |
+
+### Backend (`backend/package.json`)
+| Technology | Version | Role & Why Chosen |
+|---|---|---|
+| **Node.js (ES Modules)** | `"type": "module"` | Non-blocking I/O for concurrent AI API calls, DB queries, and file parsing. |
+| **Express.js** | `^4.21.0` | Modular REST API routing, custom middleware pipeline, and static SPA serving in single-service deployments. |
+| **Supabase (`@supabase/supabase-js`)** | `^2.57.4` | Managed PostgreSQL database (relational tables + `JSONB` columns) and Supabase Auth (`admin.createUser`, `signInWithPassword`, OAuth). |
+| **Google Gemini (`@google/genai`)** | `^2.10.0` | Powers structured JSON extraction (`responseSchema`), text polishing, ATS scoring, RAG generation (`gemini-3.6-flash` + flash fallbacks), Function Calling Copilot, and embeddings (`text-embedding-004`). |
+| **Qdrant (`@qdrant/js-client-rest`)** | `^1.18.0` | Vector database storing 768-dimensional Cosine similarity embeddings for portfolio RAG retrieval, filtered by `portfolioId`. |
+| **LangChain / LangGraph** | `^1.2.4` / `^1.4.14` | Installed in backend dependencies for agentic/LLM orchestration capabilities. |
+| **pdf-parse & mammoth** | `^2.4.5` / `^1.12.0` | Server-side text extraction from uploaded `.pdf` (`PDFParse` v2 class API) and `.docx` resumes. |
+| **Multer** | `^2.2.0` | Multipart form-data file upload handling for resumes (`uploads/`) and portfolio media (`upload-media`). |
+| **JSON Web Token (`jsonwebtoken`)** | `^9.0.2` | Stateless Bearer token signing and verification (`requireAuth`, `optionalAuth`). |
+| **Express Rate Limit** | `^8.7.0` | Granular per-user, per-IP, and per-email rate limiting (`aiUserRateLimiter`, `publicChatRateLimiter`, `otpEmailRateLimiter`, `otpVerifyRateLimiter`, `authGeneralRateLimiter`). |
+| **Nodemailer** | `^9.0.5` | Sends 2FA/OTP and password-reset emails via Gmail SMTP or Ethereal test accounts in dev. |
+| **Stripe (dynamic import)** | Runtime | Subscription checkout, billing portal, and webhook signature verification with a built-in local dev simulation fallback when `STRIPE_SECRET_KEY` is unset. |
+| **Vitest & Supertest** | `^5.0.1` / `^7.2.2` | Unit and HTTP integration testing (`portfolioSuite.test.js`, `rateLimiter.test.js`, `entitlements.test.js`). |
+
+---
+
+## 3. Repository Structure
+
+```text
+portfolio/
+├── package.json                        # Root monorepo scripts: postinstall, build (copies dist), start
+├── render.yaml                         # Render PaaS Web Service config (npm run build / npm start)
+├── vercel.json                         # Vercel SPA rewrite rules -> /index.html
+├── README.md                           # Project overview & setup guide
+├── backend/
+│   ├── package.json
+│   ├── supabase-schema.sql             # PostgreSQL DDL & migration queries
+│   ├── uploads/                        # Temporary resume uploads & uploaded media assets
+│   └── src/
+│       ├── server.js                   # Express app, CORS + PNA headers, route mounting, static dist serving
+│       ├── loadEnv.js                  # Dotenv loader executed before other imports
+│       ├── config/
+│       │   ├── supabase.js             # Supabase client initialization
+│       │   └── checkColumns.js         # DB schema inspection helper
+│       ├── middleware/
+│       │   ├── auth.js                 # requireAuth & optionalAuth JWT verification
+│       │   ├── entitlementMiddleware.js# FEATURE_LIMITS, getUserPlan, checkQuota, requirePlan
+│       │   └── rateLimiter.js          # 5 specialized express-rate-limit middlewares
+│       ├── ai/
+│       │   ├── chunking/chunker.js     # Converts portfolio JSON into semantic Document chunks
+│       │   ├── embedding/embeddingService.js # Gemini text-embedding-004 single & batch REST embeddings
+│       │   ├── vector/qdrantClient.js  # Qdrant initCollection (768-dim Cosine), upsert, delete, search
+│       │   ├── retrieval/retriever.js  # MMR (Maximal Marginal Relevance) diversity ranker
+│       │   └── prompt/promptBuilder.js # condenseQuery + strict anti-hallucination buildRAGPrompt
+│       ├── services/
+│       │   └── ragService.js           # indexPortfolio() & searchRelatedContext() orchestrators
+│       ├── chat/
+│       │   └── chatController.js       # POST /api/ai/chat/:portfolioId (RAG + Qdrant-offline fallback)
+│       ├── controllers/
+│       │   ├── authController.js       # Signup, login, 2FA OTP, OAuth session, profile, password reset
+│       │   ├── portfolioController.js  # CRUD, slugs, passcode verification, versions, SVG OG generator
+│       │   ├── resumeController.js     # parseResume (autofill) & checkAtsScore
+│       │   ├── aiController.js         # polishText, matchJobDescription, tailorForm, matchPortfolioJob, coverLetter, interviewPrep
+│       │   ├── assistantController.js  # Portfolio Copilot (Gemini Function Calling)
+│       │   └── templateController.js   # Template likes counter
+│       ├── routes/                     # authRoutes, portfolioRoutes, resumeRoutes, aiRoutes, careerRoutes, analyticsRoutes, billingRoutes, templateRoutes
+│       └── __tests__/ & *.test.js      # Vitest + Supertest test suites
+└── frontend/
+    └── vite-project/
+        ├── package.json
+        ├── vite.config.js
+        └── src/
+            ├── App.jsx                 # Lazy-loaded routes, AuthLayout, ProtectedRoute, PortfolioCopilot, Toaster
+            ├── main.jsx                # React DOM root
+            ├── contexts/ThemeContext.jsx
+            ├── hooks/useEntitlements.js
+            ├── lib/                    # api.js, auth.js, etc.
+            ├── components/
+            │   ├── copilot/            # PortfolioCopilot.jsx (Cmd+K), SpotlightOverlay.jsx
+            │   ├── form/               # PersonalInfoForm, AboutForm, ProjectsForm, ExperienceForm, TechStacksForm, CertificationsForm, DynamicSectionForm
+            │   ├── ui/                 # LoadingFallback, Button, etc.
+            │   ├── ChatbotWidget.jsx   # Public portfolio RAG chat widget
+            │   ├── SectionOrderCustomizer.jsx
+            │   ├── ThemeCustomizerPanel.jsx
+            │   ├── VersionHistoryModal.jsx
+            │   ├── CustomSlugModal.jsx
+            │   ├── PrivateLinkModal.jsx
+            │   ├── ShareModal.jsx      # QR code & share links
+            │   ├── GitHubActivity.jsx
+            │   ├── ProGate.jsx         # Paywall wrapper for Pro features
+            │   └── MyPortfolios.jsx, Navbar.jsx, Footer.jsx, etc.
+            ├── pages/                  # Home, Login, Register, AuthCallback, Onboarding, ViewTemplates, ProvideData, EditPortfolio, PublicPortfolio, AtsChecker, CareerTools, PortfolioMatcher, CoverLetterGenerator, MockInterview, JobTracker, AnalyticsDashboard, RecruiterLeads, PricingPage, BillingSettings, UpgradeSuccess, NotFoundPage
+            └── Templates/              # Template1 through Template20 (each with DynamicSection.jsx)
+```
+
+---
+
+## 4. High-Level System Architecture & Data Flow
+
+```text
++-------------------------------------------------------------------------+
+|                    CLIENT (React 19 + Vite 6 + Tailwind v4)             |
+|  - 20 Lazy Templates (/portfolio/template1..20, /p/:slug)               |
+|  - Visual Customizer (SectionOrderCustomizer, ThemeCustomizerPanel)     |
+|  - Portfolio Copilot (Cmd+K Function Calling UI + SpotlightOverlay)     |
+|  - Public Recruiter ChatbotWidget                                       |
+|  - Career Suite (ATS Checker, Matcher, Cover Letter, Mock Interview,    |
+|                  Job Tracker, Analytics, Billing)                       |
++------------------------------------+------------------------------------+
+                                     | HTTPS / REST (Bearer JWT)
+                                     v
++-------------------------------------------------------------------------+
+|                    BACKEND (Node.js + Express 4.21)                     |
+|  Middleware: CORS (+PNA) -> Auth (JWT) -> Rate Limiters -> Entitlements |
+|  Controllers:                                                           |
+|   - authController      - portfolioController   - resumeController      |
+|   - aiController        - assistantController   - chatController        |
+|   - careerRoutes        - analyticsRoutes       - billingRoutes         |
++------+------------------------+------------------------+----------------+
+       |                        |                        |
+       v                        v                        v
++--------------+      +------------------+     +--------------------------+
+|   Supabase   |      |   Qdrant Vector  |     |    Google Gemini AI      |
+| PostgreSQL + |      |  DB (768-dim     |     | - gemini-3.6-flash (+    |
+| Supabase Auth|      |  Cosine distance)|     |   flash-lite fallbacks)  |
++--------------+      +------------------+     | - text-embedding-004     |
+                                               +--------------------------+
+```
+
+### Dual Deployment Topology
+1. **Split Deployment (Vercel + Render)**: Frontend static bundle deployed on Vercel (`vercel.json` rewrites all routes to `/index.html` for React Router), calling the Express backend hosted on Render (`CORS` dynamically allows `.vercel.app`, `.onrender.com`, `localhost`, and `FRONTEND_URL`).
+2. **Unified Monolith Deployment (Render)**: Root `npm run build` builds `frontend/vite-project/dist` and copies it to `./dist`. At startup, `backend/src/server.js` checks `candidateDistPaths`, serves static assets via `express.static`, and falls back any non-`/api/*` and non-`/uploads/*` GET request to `index.html`.
+
+---
+
+## 5. Database Design (PostgreSQL / Supabase + Qdrant Vector DB)
+
+### PostgreSQL Tables (`backend/supabase-schema.sql` & Controllers)
+1. **`portfolios`** (Core entity, `UUID` PK, `user_id UUID UNIQUE`):
+   - **Personal & Education**: `full_name`, `email_id`, `age`, `address`, `main_title`, `college_name`, `course_name`, `specialization_course_name`, `about_paragraph`, `github_username`, `leetcode_username`.
+   - **Publishing & Access Control**: `template_id`, `public_slug` (indexed, unique), `custom_domain` (indexed, unique), `is_public`, `view_count`, `is_password_protected`, `access_passcode`, `link_expires_at`.
+   - **Flexible `JSONB` Columns**: `section_order`, `optional_sections` / `section_visibility`, `theme_mode` / `theme_settings`, `achievements_data`, `publications_data`, `hackathons_data`, `open_source_data`, `volunteering_data`, `research_data`, `education_data`, `awards_data`, `testimonials_data`, `blog_posts`, `case_studies`.
+2. **`tech_stacks`** (`SERIAL` PK, `portfolio_id` FK `ON DELETE CASCADE`): `name`, `category`.
+3. **`projects`** (`SERIAL` PK, `portfolio_id` FK `ON DELETE CASCADE`): `project_name`, `project_desc`, `project_tech_stack` (`TEXT[]`), `project_image`, `project_github_link`.
+4. **`experiences`** (`portfolio_id` FK): `role`, `company_name`, `date_of_joining`, `work_description`.
+5. **`certifications`** (`SERIAL` PK, `portfolio_id` FK `ON DELETE CASCADE`): `certification_name`, `issuing_organization`, `credential_url`.
+6. **`portfolio_versions`** (`UUID` PK, `portfolio_id` FK `ON DELETE CASCADE`): `version_name`, `snapshot_data` (`JSONB` storing full `personalInfo`, `techStacks`, `projects`, `experiences`, `certifications`), `created_at`.
+7. **`profiles`** & **`feature_usages`** (Used by `entitlementMiddleware.js` & `billingRoutes.js`):
+   - `profiles`: `id`, `plan` (`'free'` or `'pro'`), `stripe_customer_id`, `stripe_subscription_id`, `plan_renews_at`.
+   - `feature_usages`: composite unique `(user_id, feature, month_year)`, `count`, `updated_at` for monthly quota tracking (`YYYY-MM`).
+8. **`portfolio_analytics`** & **`chatbot_leads`**: Referenced by `analyticsRoutes.js` for visitor metrics and recruiter lead capture.
+
+### Qdrant Vector Store (`backend/src/ai/vector/qdrantClient.js`)
+- **Collection**: `portfolios`
+- **Vector Config**: `size: 768` (matching Google `text-embedding-004`), `distance: 'Cosine'`.
+- **Payload & Filtering**: Every point stores `portfolioId`, `userId`, `section`, `title`, `chunkId`, `pageContent`, `createdAt`, `updatedAt`. All searches and deletions use a strict `must` filter on `portfolioId` so candidate data is strictly tenant-isolated.
+
+---
+
+## 6. Deep-Dive: Every Feature & How It Is Built
+
+### 6.1 Authentication, OAuth, 2FA OTP & Password Reset
+- **File**: `backend/src/controllers/authController.js`, `backend/src/middleware/auth.js`, `backend/src/routes/authRoutes.js`
+- **Signup & Login**: Uses `supabase.auth.admin.createUser` (with `email_confirm: true`) and `supabase.auth.signInWithPassword`. Upon verification, the backend signs its own JWT (`{ sub: user.id, email }`) with `JWT_SECRET` (default `7d` expiry).
+- **Optional 2FA via Email OTP**: Controlled by `ENABLE_2FA === 'true'` and `SMTP_EMAIL` / `SMTP_PASSWORD`. Uses `nodemailer` (Gmail in production, Ethereal test account in dev). Pending OTPs are stored in an in-memory `Map` (`pendingLogins`, `pendingPasswordResets`) and protected by `otpEmailRateLimiter` (5 req / 15 min) and `otpVerifyRateLimiter` (5 attempts / 10 min).
+- **OAuth**: Frontend handles Supabase OAuth callback (`/auth/callback`) and exchanges the session via `POST /api/auth/oauth/session` to receive a backend-signed JWT.
+- **Middleware**:
+  - `requireAuth`: Extracts `Bearer <token>`, verifies with `jwt.verify`, attaches `req.user`, or returns `401`.
+  - `optionalAuth`: Attaches `req.user` if a valid token is present, otherwise proceeds as anonymous (used on `/api/resume/autofill` and `/api/resume/ats-check` so guests or logged-in users can use them with rate limiting).
+
+### 6.2 AI Resume Parser & ATS Score Checker
+- **File**: `backend/src/controllers/resumeController.js`, `backend/src/routes/resumeRoutes.js`
+- **Upload & Extraction**:
+  - `multer` saves the uploaded file temporarily to `uploads/`.
+  - `getFileFormat` inspects both MIME type and file extension (handling edge cases like `application/x-zip-compressed` or `application/octet-stream` for `.docx`).
+  - **PDF**: Uses `pdf-parse` v2 (`new PDFParse({ data: dataBuffer })`, `await parser.getText()`, `await parser.destroy()`).
+  - **DOCX**: Uses `mammoth.extractRawText({ path: filePath })`.
+  - **Cleanup**: `safeUnlink(filePath)` runs immediately after text extraction and again in `finally` to prevent disk leaks.
+- **Structured Extraction (`parseResume`)**:
+  - Sends extracted text to Gemini with `responseMimeType: 'application/json'` and a strict `responseSchema` (`Type.OBJECT`) mapping directly to the frontend form state (`personalInfo`, `about`, `projects`, `experience`, `certifications`).
+  - **Model Fallback Loop (`generateGeminiContent`)**: Tries `['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.1-flash-lite']` in order if transient 503/rate errors occur, breaking immediately on `403 PERMISSION_DENIED`.
+- **ATS Checker (`checkAtsScore`)**:
+  - Evaluates the extracted resume text and returns structured JSON with `atsScore` (0–100), `formattingScore` (0–100), `contentScore` (0–100), `summary`, `mistakes[]`, `improvements[]`, and `missingKeywords[]`.
+
+### 6.3 Recruiter RAG Chatbot & Vector Search Pipeline
+- **Files**: `backend/src/services/ragService.js`, `backend/src/ai/chunking/chunker.js`, `backend/src/ai/embedding/embeddingService.js`, `backend/src/ai/vector/qdrantClient.js`, `backend/src/ai/retrieval/retriever.js`, `backend/src/ai/prompt/promptBuilder.js`, `backend/src/chat/chatController.js`, `frontend/vite-project/src/components/ChatbotWidget.jsx`
+- **Indexing Lifecycle (`indexPortfolio(portfolioId)`)**:
+  1. Fetches `portfolios`, `tech_stacks`, `projects`, `experiences`, `certifications` in parallel from Supabase.
+  2. `chunkPortfolio()` converts the profile into standalone semantic documents: 1 `about` chunk, 1 `skills` chunk, 1 chunk *per project*, 1 chunk *per experience*, and 1 `certifications` chunk, each tagged with `portfolioId` metadata.
+  3. `deleteVectors(portfolioId)` clears stale vectors for that portfolio in Qdrant.
+  4. `getEmbeddings()` calls Gemini `text-embedding-004:batchEmbedContents` REST API (with automatic fallback to individual `ai.models.embedContent` calls if batch fails) to produce 768-dim vectors.
+  5. `upsertVectors()` writes UUID-keyed points into Qdrant.
+- **Query & Retrieval Pipeline (`POST /api/ai/chat/:portfolioId`)**:
+  1. Protected by `publicChatRateLimiter` (15 req / 15 min per visitor IP + portfolioId).
+  2. Checks `isQdrantHealthy()`.
+  3. **If Qdrant is online**:
+     - `condenseQuery(history, message)` uses `gemini-3.6-flash` to rewrite conversational follow-ups (e.g., *"What stack did he use for it?"*) into standalone search queries.
+     - `searchRelatedContext(portfolioId, standaloneQuery, 5)` embeds the query, fetches `topK * 2` (10) candidates from Qdrant filtered by `portfolioId` (`with_vector: true, with_payload: true`).
+     - `selectDiverseChunks()` filters out candidates with similarity `score <= 0.65`, then applies **Maximal Marginal Relevance (MMR)** (`score = lambda * relevance - (1 - lambda) * maxRedundancy` with `lambda = 0.5`) using vector dot products so the top 5 chunks are both relevant and non-redundant.
+     - `buildRAGPrompt()` wraps the chunks with strict grounding rules—if the answer is missing, the model must reply: `"This information is not available in the portfolio."`
+  4. **Graceful Qdrant-Offline Fallback**: If Qdrant is unreachable, `chatController.js` automatically fetches the candidate's full structured profile from Supabase and passes it as JSON context to `gemini-3.6-flash`, ensuring the recruiter chat widget never breaks in environments without Qdrant.
+
+### 6.4 Portfolio Copilot (`Cmd+K`) with Gemini Function Calling
+- **Files**: `backend/src/controllers/assistantController.js`, `frontend/vite-project/src/components/copilot/PortfolioCopilot.jsx`, `frontend/vite-project/src/components/copilot/SpotlightOverlay.jsx`
+- **How it works**:
+  - Globally mounted in `App.jsx` for authenticated users and toggled via `Cmd+K` / `Ctrl+K`.
+  - Features route-aware suggestion chips (e.g., different prompts on `/edit-portfolio` vs `/pricing` vs `/my-portfolios`).
+  - Backend sends conversation history + `PRODUCT_HELP_DOCS` + `TOOL_DECLARATIONS` to `gemini-3.6-flash`.
+  - **7 Declared Tools**: `navigate`, `list_portfolios`, `open_editor`, `set_theme`, `update_setting`, `get_entitlements`, `spotlight_element`.
+  - **Client Action Execution**: Backend returns `{ text, action, needsConfirmation, confirmationPayload }`. Frontend executes UI actions (routing, theme switching, or highlighting a DOM element via `SpotlightOverlay`).
+  - **Safety & Entitlements**: Unpublishing (`is_published: false`) triggers a `needsConfirmation` card requiring explicit user confirmation (`confirmAction`). Attempting `hide_badge` on a Free plan returns a `requires_upgrade` action.
+
+### 6.5 20-Template Universal Engine & Visual Customizer
+- **Files**: `frontend/vite-project/src/App.jsx`, `frontend/vite-project/src/Templates/Template1..20/`, `SectionOrderCustomizer.jsx`, `ThemeCustomizerPanel.jsx`
+- **Code Splitting**: All 20 templates are `React.lazy()` imported so visitors only download the bundle for the active template.
+- **Dynamic Sections**: `SectionOrderCustomizer.jsx` lets users reorder 12 sections (`about`, `projects`, `experiences`, `tech_stacks`, `certifications`, `blog_posts`, `case_studies`, `testimonials_data`, `education_data`, `achievements_data`, `hackathons_data`, `open_source_data`) and toggle per-section visibility (`section_visibility`). Each template renders sections dynamically in the user's chosen order via `DynamicSection.jsx`.
+
+### 6.6 Portfolio CRUD, Versioning, Custom Slugs, Passcode Links & OG Images
+- **File**: `backend/src/controllers/portfolioController.js`, `backend/src/routes/portfolioRoutes.js`
+- **Schema Safety (`buildSafePortfolioObject`)**: Uses a `VALID_PORTFOLIO_COLUMNS` `Set` to strip any extra frontend fields before inserting/updating Supabase, preventing PostgreSQL column errors. Uses `safeDate()` to normalize dates to `YYYY-MM-DD`.
+- **Custom Slugs & Private Access**:
+  - `generateSlug()` creates URL-safe slugs with a 4-byte random hex suffix; `isValidSlug()` enforces `^[a-z0-9]+(?:-[a-z0-9]+)*$` (3–40 chars).
+  - `verifyPublicPasscode` (`POST /api/portfolio/public/:slug/verify-passcode`) checks `link_expires_at` (returning HTTP `410 Gone` if expired) and validates `access_passcode` before returning the portfolio payload.
+- **Version History**:
+  - `savePortfolioVersion` snapshots `personalInfo`, `techStacks`, `projects`, `experiences`, and `certifications` into `portfolio_versions.snapshot_data` (`JSONB`).
+  - `restorePortfolioVersion` loads the snapshot and delegates directly to `updatePortfolio()`.
+- **Dynamic Open Graph (OG) Image (`GET /api/portfolio/og/:identifier`)**:
+  - Generates a `1200x630` SVG social preview card on the fly with the candidate's name, title, college, and template badge, escaping XML characters (`escapeXml`) to prevent SVG/XSS injection and setting `Cache-Control: public, max-age=86400`.
+
+### 6.7 AI Career Suite (Polisher, JD Matcher, Critique, Cover Letter, Mock Interview, Job Tracker)
+- **`aiController.js` (`/api/ai/*`, authenticated + `aiUserRateLimiter`)**:
+  - `polishText`: Rewrites `bio`, `project` (STAR guidelines), or `experience` bullets using `gemini-3.6-flash`.
+  - `matchJobDescription` & `tailorForm`: Compares candidate data against a Job Description, returning `matchPercentage`, `missingSkills`, `strengths`, `recommendations`, or rewriting form fields to align with JD keywords without fabricating experience.
+  - `matchPortfolioJob`: Acts as a critical tech recruiter, returning `overallRating`, `readabilityScore`, `visualAppealCritique`, `redFlags`, and `actionableTips`.
+  - `generateCoverLetter` & `generateInterviewPrep`: Extracts text from an uploaded resume and generates a tailored cover letter or 10–15 behavioral/technical interview questions with reasoning.
+- **`careerRoutes.js` (`/api/career/*`, Pro-gated via `requirePlan('pro')`)**:
+  - `/cover-letter`, `/interview/start`, `/interview/respond`, and `/applications` (CRUD for the Kanban Job Tracker across `wishlist`, `applied`, `interviewing`, `offer`). Note: In the current implementation, `careerRoutes.js` uses structured template/sample responses and an in-memory `sampleApplications` array for rapid Pro feature demonstration, while `/api/ai/cover-letter` uses live Gemini + resume extraction.
+
+### 6.8 Entitlements, Quotas, Rate Limiting & Stripe Billing
+- **Entitlements (`backend/src/middleware/entitlementMiddleware.js`)**:
+  - `FEATURE_LIMITS`: Free tier allows `resume_autofill: 1`, `ai_enhancement: 10`, `job_matcher: 2`, `ats_scanner: 3`, `chatbot_msg: 25`, `max_published_portfolios: 1` per month (`YYYY-MM` key in `feature_usages` table). Pro tier unlocks `Infinity` (and `10` published portfolios).
+  - `checkQuota(feature)` returns HTTP `402` (`QUOTA_EXCEEDED`) when exhausted; `requirePlan('pro')` returns HTTP `402` (`PRO_REQUIRED`).
+- **Rate Limiting (`backend/src/middleware/rateLimiter.js`)**:
+  - `aiUserRateLimiter`: 20 req / 15 min keyed by `req.user.sub || req.user.id || req.ip`.
+  - `publicChatRateLimiter`: 15 req / 15 min keyed by `chat_${portfolioId}_${req.ip}`.
+  - `otpEmailRateLimiter`: 5 req / 15 min keyed by normalized email.
+  - `otpVerifyRateLimiter`: 5 req / 10 min keyed by normalized email.
+  - `authGeneralRateLimiter`: 10 req / 15 min keyed by IP.
+- **Stripe Billing (`backend/src/routes/billingRoutes.js`)**:
+  - Supports Checkout Sessions (`$12/mo` or `$120/yr`), Customer Portal Sessions, and raw-body Webhook verification (`checkout.session.completed` -> upgrades `profiles.plan` to `'pro'`; `customer.subscription.deleted` -> downgrades to `'free'`).
+  - Includes a local development simulation fallback when `STRIPE_SECRET_KEY` is not configured.
+
+### 6.9 Analytics & Recruiter Lead Capture
+- **Files**: `backend/src/routes/analyticsRoutes.js`, `frontend/vite-project/src/pages/AnalyticsDashboard.jsx`, `RecruiterLeads.jsx`
+- **How it works**: Pro-gated endpoints (`GET /api/analytics/portfolio/:portfolioId` and `GET /api/analytics/leads`) query `portfolio_analytics` and `chatbot_leads` in Supabase, with rich mock fallback payloads when the tables have no rows yet so the dashboard renders immediately during demos.
+
+### 6.10 Build, Deployment & Testing
+- **Root Scripts (`package.json`)**:
+  - `postinstall`: Installs dependencies for both `backend` and `frontend/vite-project`.
+  - `build`: Builds the Vite frontend and copies `frontend/vite-project/dist` to root `dist/`.
+  - `start`: Launches `node backend/src/server.js`.
+- **Testing**: `vitest` + `supertest` tests in `backend/src/portfolioSuite.test.js`, `backend/src/rateLimiter.test.js`, and `backend/src/__tests__/entitlements.test.js` covering slug formatting, link expiration, passcode verification, OAuth payload validation, rate limiting, and entitlement quotas.
+
+---
+
+## 7. Complete API Endpoints Reference
+
+| Group | Method & Path | Auth / Middleware | Purpose |
+|---|---|---|---|
+| **Health** | `GET /api/health` | Public | Health check (`{ ok: true }`) |
+| **Auth** | `POST /api/auth/signup` | `authGeneralRateLimiter`, `otpEmailRateLimiter` | Create Supabase Auth user & return JWT |
+| | `POST /api/auth/login` | `authGeneralRateLimiter`, `otpEmailRateLimiter` | Authenticate & return JWT (or trigger 2FA OTP) |
+| | `POST /api/auth/login/verify` | `otpVerifyRateLimiter` | Verify 2FA OTP & issue JWT |
+| | `POST /api/auth/forgot-password` | `authGeneralRateLimiter`, `otpEmailRateLimiter` | Send password reset OTP |
+| | `POST /api/auth/reset-password` | `otpVerifyRateLimiter` | Verify OTP & update password |
+| | `POST /api/auth/oauth/session` | `authGeneralRateLimiter` | Exchange Supabase OAuth session for backend JWT |
+| | `GET/PUT /api/auth/profile` | `requireAuth` | Get or update user profile |
+| **Resume** | `POST /api/resume/autofill` | `optionalAuth`, `aiUserRateLimiter`, `multer` | Parse PDF/DOCX into structured portfolio JSON |
+| | `POST /api/resume/ats-check` | `optionalAuth`, `aiUserRateLimiter`, `multer` | Score resume for ATS compatibility |
+| **Portfolio** | `GET /api/portfolio/public/:slug` | Public | Fetch public portfolio by slug/custom domain |
+| | `POST /api/portfolio/public/:slug/verify-passcode` | Public | Verify passcode & expiration for private links |
+| | `GET /api/portfolio/check-slug/:slug` | Public | Check custom slug availability |
+| | `GET /api/portfolio/og/:identifier` | Public | Generate dynamic `1200x630` SVG Open Graph image |
+| | `POST /api/portfolio/create` | `requireAuth` | Create portfolio (requires >= 2 projects) & index in Qdrant |
+| | `GET /api/portfolio/my-portfolios` | `requireAuth` | List authenticated user's portfolios |
+| | `GET/PUT/DELETE /api/portfolio/:id` | `requireAuth` | Read, update (re-indexes Qdrant), or delete portfolio |
+| | `PUT /api/portfolio/:id/custom-slug` | `requireAuth` | Update custom public handle |
+| | `POST /api/portfolio/:id/toggle-public` | `requireAuth` | Toggle `is_public` status |
+| | `POST/GET /api/portfolio/:id/versions` | `requireAuth` | Save or list version snapshots |
+| | `POST /api/portfolio/:id/versions/:versionId/restore` | `requireAuth` | Restore portfolio to a saved snapshot |
+| | `POST /api/portfolio/upload-media` | `requireAuth`, `multer` | Upload image/media to `/uploads` |
+| **AI & RAG** | `POST /api/ai/polish` | `requireAuth`, `aiUserRateLimiter` | Polish bio/project/experience text |
+| | `POST /api/ai/match-job` | `requireAuth`, `aiUserRateLimiter`, `multer` | Match uploaded resume against JD |
+| | `POST /api/ai/tailor-form` | `requireAuth`, `aiUserRateLimiter` | Tailor portfolio form fields to JD |
+| | `POST /api/ai/match-portfolio-job/:portfolioId` | `requireAuth`, `aiUserRateLimiter` | Full hiring-manager critique of portfolio |
+| | `POST /api/ai/cover-letter` | `requireAuth`, `aiUserRateLimiter`, `multer` | Generate cover letter from resume + JD |
+| | `POST /api/ai/assistant` | `requireAuth`, `aiUserRateLimiter` | Portfolio Copilot (Gemini Function Calling) |
+| | `POST /api/ai/chat/:portfolioId` | `publicChatRateLimiter` | Public Recruiter RAG Chatbot |
+| **Career** | `POST /api/career/cover-letter` | `requirePlan('pro')` | Pro cover letter endpoint |
+| | `POST /api/career/interview/start` & `/respond` | `requirePlan('pro')` | Pro mock interview simulator |
+| | `GET/POST/PUT /api/career/applications` | `requirePlan('pro')` | Pro Kanban job tracker |
+| **Analytics** | `GET /api/analytics/portfolio/:portfolioId` | `requirePlan('pro')` | Portfolio traffic & chatbot insights |
+| | `GET /api/analytics/leads` | `requirePlan('pro')` | Recruiter lead capture table |
+| **Billing** | `GET /api/billing/entitlements` | Public/Query | Plan, limits, and monthly usage |
+| | `POST /api/billing/create-checkout-session` | Public/Body | Stripe checkout (or dev simulation) |
+| | `POST /api/billing/create-portal-session` | Public/Body | Stripe customer billing portal |
+| | `POST /api/billing/webhook` | Stripe Signature | Handle `checkout.session.completed` & cancellations |
+| **Templates** | `GET /api/templates/likes` & `POST /api/templates/like/:templateId` | Public | Template likes counter |
+
+---
+
+## 8. Frontend Routes Matrix
+
+| Route | Component / Page | Access |
+|---|---|---|
+| `/` | `Home` | Public |
+| `/login`, `/register` | `Login`, `Register` (wrapped in `AuthLayout`) | Public Only |
+| `/auth/callback` | `AuthCallback` | Public (OAuth) |
+| `/pricing` | `PricingPage` | Public |
+| `/p/:slug` | `PublicPortfolio` | Public (supports passcode/expiry) |
+| `/home`, `/onboarding` | `Home`, `Onboarding` | Protected |
+| `/profile`, `/profile/edit` | `Profile`, `UpdateProfile` | Protected |
+| `/viewtemplates` | `ViewTemplates` | Protected |
+| `/my-portfolios`, `/my-portfolio` | `MyPortfolios` | Protected |
+| `/provide-data/:templateId` | `ProvideData` | Protected |
+| `/edit-portfolio/:portfolioId` | `EditPortfolio` | Protected |
+| `/portfolio/template1..20/:portfolioId?` | `Template1`..`Template20` (Lazy-loaded) | Protected |
+| `/ats-checker`, `/career-tools` | `AtsChecker`, `CareerTools` | Protected |
+| `/portfolio-matcher/:id` | `PortfolioMatcher` | Protected |
+| `/analytics/:id`, `/leads` | `AnalyticsDashboard`, `RecruiterLeads` | Protected (Pro-gated UI) |
+| `/applications`, `/career-tools/cover-letter`, `/career-tools/interview/:id` | `JobTracker`, `CoverLetterGenerator`, `MockInterview` | Protected (Pro-gated UI) |
+| `/settings/billing`, `/upgrade/success` | `BillingSettings`, `UpgradeSuccess` | Protected |
+| `*` | `NotFoundPage` | Public |
+
+---
+
+## 9. Comprehensive Interview Questions & Detailed Answers
+
+### Part A: Project Overview & System Architecture
+
+#### Q1: Walk me through the end-to-end architecture of Portfolio.io. Why did you choose this stack?
+**Answer:**
+Portfolio.io follows a decoupled 3-tier architecture:
+1. **Presentation Layer (React 19 + Vite 6 + Tailwind CSS v4):** Handles 20 lazy-loaded templates, drag-and-drop section customization, the `Cmd+K` Copilot overlay, and the public recruiter chat widget. Vite gives near-instant HMR, and `React.lazy` prevents shipping all 20 templates in the initial bundle.
+2. **Application/API Layer (Node.js + Express 4.21):** Enforces JWT authentication, per-user/IP rate limiting, Pro plan entitlements, file parsing (`pdf-parse`, `mammoth`), and orchestrates LLM & vector calls. It also supports serving the built `dist/` folder directly in production (`render.yaml`) so it can run as a single Render service or split across Vercel + Render.
+3. **Data & AI Layer (Supabase PostgreSQL + Qdrant + Google Gemini):**
+   - **Supabase** gives us relational integrity (`portfolios`, `projects`, `tech_stacks`, `experiences`, `certifications`, `portfolio_versions`), flexible `JSONB` for dynamic UI state, and managed Auth.
+   - **Qdrant** stores 768-dimensional Cosine embeddings for fast, tenant-filtered (`portfolioId`) RAG retrieval.
+   - **Google Gemini (`@google/genai`)** provides structured JSON extraction (`responseSchema`), fast inference (`gemini-3.6-flash`), function calling for the Copilot, and `text-embedding-004` for embeddings.
+
+#### Q2: How does your app handle deployment when frontend and backend are separate vs. combined?
+**Answer:**
+We support both patterns cleanly:
+- **Split (Vercel + Render):** `vercel.json` rewrites all non-file routes to `/index.html` for React Router. In `backend/src/server.js`, CORS dynamically validates origins against an allowlist plus `.vercel.app`, `.onrender.com`, and `localhost` regexes, and explicitly sets `Access-Control-Allow-Private-Network: true` for Chrome Private Network Access (PNA) preflights.
+- **Combined (Single Render Web Service):** Root `package.json` runs `npm run build`, which builds the Vite app and copies `frontend/vite-project/dist` into `./dist`. On startup, `server.js` checks `candidateDistPaths`, mounts `express.static`, and serves `index.html` for any non-`/api/*` and non-`/uploads/*` route.
+
+---
+
+### Part B: AI, LLMs, Structured Outputs & RAG Deep-Dive
+
+#### Q3: Walk me through your RAG pipeline step-by-step. How do you prevent the recruiter chatbot from hallucinating?
+**Answer:**
+Our RAG pipeline has two phases—**Indexing** and **Retrieval/Generation**—with multiple anti-hallucination safeguards:
+1. **Semantic Chunking (`chunker.js`):** Rather than naive fixed-character splitting (which cuts project descriptions in half), `chunkPortfolio()` creates semantically complete documents: 1 `about` chunk, 1 `skills` chunk, 1 chunk *per project*, 1 chunk *per experience*, and 1 `certifications` chunk. Each chunk carries `portfolioId`, `section`, `title`, and `chunkId` metadata.
+2. **Batch Embedding & Indexing (`embeddingService.js`, `qdrantClient.js`):** We delete old vectors for that `portfolioId` first (`deleteVectors`) to avoid stale data, embed all chunks in one batch via Gemini `text-embedding-004:batchEmbedContents` (768 dimensions, with an individual-call fallback if batch fails), and upsert them into Qdrant's `portfolios` collection.
+3. **Conversational Query Condensing (`condenseQuery` in `promptBuilder.js`):** If a recruiter asks a follow-up like *"What stack did they use for that?"*, `gemini-3.6-flash` rewrites it into a standalone search query using the chat history before embedding.
+4. **Filtered Retrieval + MMR (`retriever.js`):** We fetch `topK * 2` (10) candidates from Qdrant filtered strictly by `portfolioId`. We drop any chunk with Cosine similarity `<= 0.65`, then run **Maximal Marginal Relevance (MMR)** (`lambda = 0.5`) so we don't return 5 near-duplicate chunks from the same project.
+5. **Strict Grounding Prompt (`buildRAGPrompt`):** The system prompt instructs the LLM to answer *only* from the retrieved context items and explicitly mandates: if the answer isn't in the context, reply verbatim with `"This information is not available in the portfolio."`
+
+#### Q4: Why did you implement Maximal Marginal Relevance (MMR) instead of just taking the Top-K results from Qdrant?
+**Answer:**
+Standard Top-K vector search optimizes purely for similarity to the query. If a candidate has three similar backend projects mentioning "Node.js" and "PostgreSQL", Top-K might return all chunks from one project or redundant chunks while missing relevant work experience or certifications. MMR balances **relevance** (`lambda * similarity_to_query`) against **redundancy** (`(1 - lambda) * max_similarity_to_already_selected_chunks`, computed via dot product on normalized vectors). With `lambda = 0.5`, we get diverse context spanning projects, experience, and skills within the 5-chunk budget.
+
+#### Q5: What happens if Qdrant goes down or isn't running in a local/free-tier environment?
+**Answer:**
+In `chatController.js`, before running vector search, we call `isQdrantHealthy()` (`client.getCollections()`). If Qdrant is offline, instead of crashing with a 500 error, the controller logs a warning and **falls back to full-profile database context mode**: it fetches `tech_stacks`, `projects`, `experiences`, and `certifications` directly from Supabase in parallel, serializes them into a clean JSON object, and injects that into the Gemini prompt with the same strict anti-hallucination rules. Since a single developer's portfolio easily fits inside Gemini's context window, this guarantees 100% uptime for the recruiter widget even without Qdrant.
+
+#### Q6: How do you guarantee that the AI Resume Parser returns valid JSON matching your React state?
+**Answer:**
+In `resumeController.js`, we use Gemini's native **Structured Outputs** feature by passing `responseMimeType: 'application/json'` and a strict `responseSchema` using `Type.OBJECT`, `Type.ARRAY`, `Type.STRING`, and `Type.INTEGER` from `@google/genai`. This forces the model at the decoding/token level to output JSON conforming to `{ personalInfo, about, projects, experience, certifications }` with exact field names (`full_name`, `project_tech_stack`, `work_description`, etc.), eliminating regex parsing or malformed JSON errors. Additionally, we wrap the call in `generateGeminiContent()`, which iterates through a fallback chain (`gemini-3.6-flash` -> `gemini-3.5-flash-lite` -> `gemini-3.5-flash` -> `gemini-3.1-flash-lite`) if a model returns a transient 503/rate error, while immediately aborting on `403 PERMISSION_DENIED`.
+
+#### Q7: How does the `Cmd+K` Portfolio Copilot work under the hood?
+**Answer:**
+The Copilot (`PortfolioCopilot.jsx` + `assistantController.js`) uses **Gemini Function Calling** (`TOOL_DECLARATIONS` passed in `config.tools`).
+1. When the user types a command like *"Switch to dark mode"* or *"Take me to templates"*, the frontend sends the message, last 10 history turns, and `currentRoute` to `POST /api/ai/assistant`.
+2. Gemini decides whether to answer from the embedded `PRODUCT_HELP_DOCS` or emit a `functionCall` (e.g., `navigate`, `set_theme`, `open_editor`, `list_portfolios`, `update_setting`, `get_entitlements`, `spotlight_element`).
+3. For UI-only actions (`navigate`, `set_theme`, `spotlight_element`), the backend returns `{ action: { name, args } }`, and the React component executes it (e.g., calling `useNavigate()`, toggling theme, or triggering `SpotlightOverlay` to highlight a DOM element by ID).
+4. **Human-in-the-Loop Confirmation:** For sensitive mutations like unpublishing (`update_setting` with `is_published: false`), the backend returns `needsConfirmation: true` with a `confirmationPayload`. The UI renders a confirmation card, and only when the user clicks Confirm does the frontend send `confirmAction` back to execute the Supabase update.
+
+---
+
+### Part C: Backend, Database, Rate Limiting & Billing
+
+#### Q8: Why did you use both normalized relational tables AND `JSONB` columns in PostgreSQL?
+**Answer:**
+We used a **hybrid relational + JSONB** model in `supabase-schema.sql`:
+- **Relational tables (`projects`, `tech_stacks`, `experiences`, `certifications`, `portfolio_versions`)** are used for entities with structured, repeatable schemas that we query independently, cascade-delete (`ON DELETE CASCADE`), or index cleanly.
+- **`JSONB` columns on `portfolios` (`section_order`, `section_visibility`, `theme_mode`, `blog_posts`, `case_studies`, `achievements_data`, `hackathons_data`, etc.)** are used for UI configuration and optional/extensible sections. Storing `section_order` as a `JSONB` array makes drag-and-drop reordering a single atomic `UPDATE` instead of updating `sort_index` rows across multiple tables. Similarly, `portfolio_versions.snapshot_data` uses `JSONB` to freeze an entire point-in-time copy of a portfolio (including its child arrays) in one row for instant one-click rollback.
+
+#### Q9: How do you prevent database errors or mass-assignment vulnerabilities when updating portfolios?
+**Answer:**
+In `portfolioController.js`, we maintain an explicit `VALID_PORTFOLIO_COLUMNS` `Set` and pass incoming `personalInfo` through `buildSafePortfolioObject()`. Any unknown, camelCase, or internal frontend-only keys (like `theme_color`, `theme_font`, or `templateId`) are stripped before the Supabase `.insert()` or `.update()` call. We also normalize dates with `safeDate()` to satisfy strict PostgreSQL `DATE` constraints and enforce ownership checks (`eq('user_id', userId)`) on mutations and version restores.
+
+#### Q10: How did you design rate limiting and monthly quota entitlements? Why have both?
+**Answer:**
+They solve two different problems:
+1. **Rate Limiting (`rateLimiter.js` — `express-rate-limit`):** Protects against **burst abuse, DDoS, and brute-force attacks** over short windows (e.g., 15 minutes):
+   - `aiUserRateLimiter`: 20 req / 15 min, keyed by authenticated `req.user.sub || req.user.id` (falling back to IP) so a user can't bypass limits by switching networks.
+   - `publicChatRateLimiter`: 15 req / 15 min, keyed by `chat_${portfolioId}_${req.ip}` so one visitor spamming a portfolio's chatbot doesn't lock out visitors on other portfolios.
+   - `otpEmailRateLimiter` & `otpVerifyRateLimiter`: Keyed by normalized `email` (5 req / 15 min and 5 attempts / 10 min) to stop OTP spam and 6-digit code brute-forcing.
+2. **Monthly Quotas & Plan Gating (`entitlementMiddleware.js`):** Enforces **business/subscription tiers** (`free` vs `pro`) over a billing month (`YYYY-MM` key in `feature_usages`). `checkQuota(feature)` returns `402 QUOTA_EXCEEDED` when a free user hits e.g. 1 `resume_autofill` or 3 `ats_scanner` runs, while `requirePlan('pro')` gates Pro-only routes like `/api/analytics/*` and `/api/career/*`.
+
+#### Q11: How does Stripe billing work, and how do you test it locally without live Stripe keys?
+**Answer:**
+In `billingRoutes.js`:
+- `POST /api/billing/create-checkout-session` creates a Stripe Checkout subscription (`$12/mo` or `$120/yr`) with `metadata: { userId }`.
+- `POST /api/billing/webhook` uses `express.raw({ type: 'application/json' })` and `stripe.webhooks.constructEvent(req.body, sig, webhookSecret)` to cryptographically verify Stripe signatures before updating `profiles.plan` to `'pro'` on `checkout.session.completed` or reverting to `'free'` on `customer.subscription.deleted`.
+- **Local Dev Fallback:** If `STRIPE_SECRET_KEY` is unset, `create-checkout-session` simulates the upgrade directly in Supabase `profiles` and returns `{ simulated: true, url }`, allowing full end-to-end testing of Pro-gated features without Stripe CLI or test keys.
+
+#### Q12: How do you handle file uploads securely and prevent disk exhaustion?
+**Answer:**
+For resume parsing and ATS checking (`resumeController.js`), `multer` writes to `uploads/`, we validate the file type via both MIME type and filename extension (`getFileFormat`), extract the text into memory (`PDFParse` or `mammoth`), and **immediately delete the file** with `safeUnlink(filePath)`—and also call `safeUnlink` in the `finally` block so failed parses never leave orphaned files on disk.
+
+---
+
+### Part D: Frontend, React 19, Templates & UX Engineering
+
+#### Q13: You have 20 distinct portfolio templates. How do you keep the initial bundle size fast?
+**Answer:**
+Every template (`Template1` through `Template20`) and every major page in `App.jsx` is loaded with `React.lazy(() => import(...))` wrapped in `<Suspense fallback={<LoadingFallback />}>`. When a user visits `/p/alex-dev` or `/portfolio/template4`, Vite/Rollup only fetches the JavaScript chunk for that specific template, keeping initial page load fast.
+
+#### Q14: How does the visual section reordering and visibility system work across all 20 templates?
+**Answer:**
+In `EditPortfolio`, `SectionOrderCustomizer.jsx` manages two states: `section_order` (an array of section IDs like `['about', 'projects', 'experiences', ...]`) and `section_visibility` (a boolean map). It merges any newly added default sections into existing saved orders so older portfolios remain backwards-compatible. When saved, these are persisted in `portfolios`. At render time, each template iterates over `section_order`, skips any section where `section_visibility[id] === false`, and renders the corresponding `DynamicSection` component in that exact order.
+
+#### Q15: How does your Dynamic Open Graph (OG) image endpoint work, and what security consideration did you address?
+**Answer:**
+`GET /api/portfolio/og/:identifier` in `portfolioController.js` queries the portfolio by `public_slug` or `id` and dynamically constructs a `1200x630` SVG card (`Content-Type: image/svg+xml`, `Cache-Control: public, max-age=86400`) displaying the candidate's name, title, college, and template pill—without needing headless Chrome or heavy image-rendering binaries. Because user-supplied strings (`full_name`, `main_title`, `college_name`) are interpolated directly into XML/SVG, we pass every string through `escapeXml()` (`<`, `>`, `&`, `'`, `"`) to prevent **Stored XSS / SVG injection**.
+
+---
+
+### Part E: Security, Edge Cases & Production Trade-offs
+
+#### Q16: How do password-protected and expiring portfolio links work?
+**Answer:**
+A portfolio row has `is_password_protected`, `access_passcode`, and `link_expires_at`. When a visitor hits `POST /api/portfolio/public/:slug/verify-passcode`:
+1. We verify `is_public === true`.
+2. We check `link_expires_at`: if `Date.now() > new Date(link_expires_at).getTime()`, we immediately return HTTP `410 Gone` (`isExpired: true`).
+3. We compare the submitted passcode against `access_passcode`, returning `401` on mismatch or the full portfolio payload on success.
+
+#### Q17: What are the current limitations or trade-offs in your codebase, and how would you scale this to 100k+ users?
+*(Senior-level honesty question — interviewers love when you know your own system's bottlenecks!)*
+**Answer:**
+1. **In-Memory 2FA/OTP & Rate-Limit Stores:** Currently, `pendingLogins` and `pendingPasswordResets` in `authController.js` use in-memory `Map`s, and `express-rate-limit` uses its default memory store. At multi-instance scale behind a load balancer, I would move both to **Redis** (`rate-limit-redis` + Redis TTL keys for OTPs) so state is shared across instances and survives restarts.
+2. **Passcode & Secret Handling:** `access_passcode` is currently compared as a trimmed string; in a hardened production pass, I would hash passcodes with `bcryptjs` and issue a short-lived signed cookie/token upon verification so visitors don't re-enter it on refresh.
+3. **Local Disk Uploads (`uploads/`):** `upload-media` stores images on local disk, which is ephemeral on PaaS platforms like Render. For production scale, I would stream uploads directly to **Supabase Storage** or **S3/Cloudflare R2** via `multer.memoryStorage()`.
+4. **Career & Analytics Persistence:** Currently, `careerRoutes.js` (Kanban tracker/mock interview) uses an in-memory array and templated responses, and `analyticsRoutes.js` falls back to mock data when DB tables are empty. The next step is wiring `careerRoutes.js` to dedicated `job_applications` and `interview_sessions` tables in Supabase and live Gemini evaluation, plus recording real page-view/referrer events on `/p/:slug` into `portfolio_analytics`.
+5. **Async Vector Indexing:** `indexPortfolio()` currently runs during create/update requests. At high volume, I would offload chunking and Qdrant upserts to a background job queue (e.g., BullMQ/Redis) so portfolio saves return in <100ms.
+

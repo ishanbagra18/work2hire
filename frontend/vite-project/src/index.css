@@ -1,0 +1,267 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Inter', sans-serif;
+  --font-display: 'Space Grotesk', sans-serif;
+}
+
+:root {
+  --neo-bg: #f8fafc;
+  --neo-shadow-light: #ffffff;
+  --neo-shadow-dark: #cbd5e1;
+  --neo-text: #0f172a;
+  --accent-color: #3b82f6;
+}
+
+.dark {
+  --neo-bg: #000000;
+  --neo-shadow-light: #181824;
+  --neo-shadow-dark: #030305;
+  --neo-text: #f8fafc;
+  --accent-color: #60a5fa;
+}
+
+body {
+  background-color: var(--neo-bg);
+  color: var(--neo-text);
+  font-family: var(--font-sans);
+  transition: background-color 0.3s ease, color 0.3s ease;
+  overflow-x: hidden;
+}
+
+/* Custom Sleek Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(161, 161, 170, 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(236, 72, 153, 0.45);
+}
+
+/* Background Mesh/Aurora Gradient */
+.bg-aurora {
+  background-color: var(--neo-bg);
+}
+
+/* Glassmorphism & Adaptive Overrides */
+.glass-panel {
+  background: rgba(18, 18, 26, 0.7);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 10px 30px 0 rgba(0, 0, 0, 0.35);
+}
+
+html:not(.dark) body {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+html:not(.dark) .glass-panel {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 10px 30px 0 rgba(0, 0, 0, 0.05);
+}
+
+html:not(.dark) .border-white\/10,
+html:not(.dark) .border-white\/5,
+html:not(.dark) .border-white\/15,
+html:not(.dark) .border-white\/20 {
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+html:not(.dark) input,
+html:not(.dark) textarea,
+html:not(.dark) select {
+  color: #0f172a !important;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 15px rgba(236, 72, 153, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(129, 140, 248, 0.45);
+  }
+}
+
+.animate-fade-in {
+  opacity: 0;
+  animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-down {
+  animation: slideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.animate-float {
+  animation: float 5s ease-in-out infinite;
+}
+
+.pulse-glow {
+  animation: pulseGlow 4s ease-in-out infinite;
+}
+
+* {
+  scroll-behavior: smooth;
+}
+
+/* Print Overrides for 1-Page A4 Resume PDF */
+@media print {
+  .fixed,
+  button,
+  iframe,
+  nav,
+  footer,
+  .print-hidden,
+  [title*="AI Agent"],
+  [title*="Chatbot"] {
+    display: none !important;
+  }
+
+  html,
+  body,
+  div,
+  section,
+  main,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  p,
+  span,
+  li,
+  a {
+    background-color: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 1.2cm 1.5cm;
+  }
+
+  body {
+    font-size: 10pt !important;
+    line-height: 1.35 !important;
+    font-family: 'Inter', sans-serif !important;
+  }
+
+  section {
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+    margin-bottom: 10px !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    page-break-inside: avoid !important;
+  }
+
+  h1 {
+    font-size: 20pt !important;
+    font-weight: bold !important;
+    margin-bottom: 2px !important;
+    text-align: center !important;
+    text-transform: uppercase !important;
+  }
+
+  h3 {
+    font-size: 12pt !important;
+    font-weight: 800 !important;
+    border-bottom: 1.5px solid #1a1a1a !important;
+    margin-bottom: 8px !important;
+    padding-bottom: 2px !important;
+    text-transform: uppercase !important;
+  }
+
+  .grid {
+    display: block !important;
+  }
+
+  .grid-cols-1,
+  .grid-cols-2,
+  .grid-cols-3,
+  .md\:grid-cols-2,
+  .lg\:grid-cols-12 {
+    display: block !important;
+  }
+
+  .py-20,
+  .py-24,
+  .py-16 {
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+  }
+
+  .mb-16,
+  .mb-14,
+  .mb-12,
+  .mb-10 {
+    margin-bottom: 6px !important;
+  }
+
+  .gap-12,
+  .gap-10,
+  .gap-8 {
+    gap: 4px !important;
+  }
+
+  .space-y-16,
+  .space-y-12 {
+    margin-top: 4px !important;
+  }
+
+  ul {
+    padding-left: 12px !important;
+  }
+
+  li {
+    margin-bottom: 2px !important;
+  }
+}
+
+
+

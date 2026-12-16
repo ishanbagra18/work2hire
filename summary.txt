@@ -1,0 +1,175 @@
+================================================================================
+                     PORTFOLIO.IO — PROJECT SUMMARY
+================================================================================
+Generated: 2026-08-21
+Project Root: c:\Users\ishan\Desktop\portfolio\
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  WHAT THIS PROJECT DOES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Portfolio.io is a full-stack AI-powered web application that lets users create,
+customize, manage, and share professional portfolio websites in minutes. A user
+signs up, picks a visual template from 20 distinct design themes, fills in their
+details manually (or uploads a resume for AI auto-fill), and gets a live,
+shareable portfolio page with custom URL slug support instantly.
+
+Core features:
+  ✔  User authentication (signup / login / logout) via JWT + Supabase Auth & 2FA Email OTP
+  ✔  Profile view and update (name, password, avatar)
+  ✔  20 distinct, production-grade portfolio templates (Neon Dark, Bold Minimal,
+     White Elegance, Blueprint Technical, Neo Brutalist, Editorial Gallery,
+     Aurora Glass, Cyberpunk Hacker, Retro CRT Console, Sage Botanical,
+     Newspaper Chronicles, Constructivist Swiss, 8-Bit Arcade, Tactical HUD,
+     Soft Claymorphism, Vaporwave Synth, Minimalist Monolith, Nordic Minimalist Light,
+     Terminal Matrix Green, Luxury Gold Velvet)
+  ✔  Interactive 3D Cursor Parallax & Scroll Animations (ParallaxTilt, ParallaxScroll, ParallaxBackground)
+  ✔  AI-powered resume auto-fill using Google Gemini 3.6 Flash (PDF & DOCX)
+  ✔  AI text polishers for profile bios and project summaries ("Polish with AI")
+  ✔  Recruiter Chatbot Assistant widget with vector RAG search capabilities (Qdrant)
+  ✔  Smart Job Matcher comparisons with detailed audit scorecards
+  ✔  Job Description Form Auto-Tailoring & Optimizing
+  ✔  One-Click PDF Resume print export layout configurations
+  ✔  GitHub Activity Heatmap Integration (`GitHubActivity`)
+  ✔  Dynamic Section Schemas for achievements, publications, hackathons, open source, volunteering
+  ✔  Template Popularity & Like Counter System
+  ✔  Custom URL Slugs and Public Portfolio sharing (`/p/:slug`)
+  ✔  Create, read, update, and delete portfolios stored in Supabase (PostgreSQL)
+  ✔  Personal dashboard (My Portfolios) showing all user portfolios
+  ✔  Template preview with sample data before committing
+  ✔  Protected routes — all dashboard/portfolio pages require login
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  TECH STACK
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Frontend  : React (Vite), React Router v7, Framer Motion, GSAP, Tailwind CSS, Lucide Icons
+  Backend   : Node.js, Express.js (ES Modules)
+  Database  : Supabase (PostgreSQL) — used for portfolio data storage
+  Vector DB : Qdrant (Semantic similarity search / RAG context storage)
+  Auth      : Supabase Auth (admin SDK) + custom JWT (jsonwebtoken) + 2FA Email OTP
+  AI        : Google Gemini 3.6 Flash via @google/genai & LangChain
+  File Parse: multer (upload), pdf-parse v2 (PDF), mammoth (DOCX)
+
+  Frontend runs on : http://localhost:5173
+  Backend runs on  : http://localhost:5000
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  PROJECT FOLDER STRUCTURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  portfolio/
+  ├── backend/
+  │   ├── .env                        ← Environment variables (secrets)
+  │   ├── .env.example                ← Template for required env vars
+  │   └── src/
+  │       ├── server.js               ← Express app entry point & CORS
+  │       ├── config/
+  │       │   └── supabase.js         ← Supabase client initialization
+  │       ├── middleware/
+  │       │   └── auth.js             ← JWT verification middleware (requireAuth)
+  │       ├── routes/
+  │       │   ├── authRoutes.js       ← /api/auth/* routes (auth & profile)
+  │       │   ├── portfolioRoutes.js  ← /api/portfolio/* routes (CRUD & public slug)
+  │       │   ├── resumeRoutes.js     ← /api/resume/* routes (autofill & ATS check)
+  │       │   ├── aiRoutes.js         ← /api/ai/* routes (polish, chat, match, tailor)
+  │       │   └── templateRoutes.js   ← /api/templates/* routes (like counters)
+  │       ├── controllers/
+  │       │   ├── authController.js       ← Auth & OTP logic
+  │       │   ├── portfolioController.js  ← Portfolio CRUD logic
+  │       │   ├── resumeController.js     ← AI resume parsing & ATS check logic
+  │       │   └── aiController.js         ← AI generation, matching & tailoring logic
+  │       ├── chat/
+  │       │   └── chatController.js       ← Recruiter AI Chatbot RAG controller
+  │       ├── ai/
+  │       │   ├── chunking/               ← Text chunking utilities for RAG
+  │       │   ├── embedding/              ← Google Gemini vector embeddings service
+  │       │   ├── retrieval/              ← MMR context retrieval and diversification
+  │       │   ├── prompt/                 ← Prompt builders for LLM and RAG
+  │       │   └── vector/
+  │       │       └── qdrantClient.js     ← Qdrant Vector database client setup
+  │       └── services/
+  │           └── ragService.js           ← Portfolio document RAG indexing service
+  │
+  └── frontend/
+      └── vite-project/
+          └── src/
+              ├── main.jsx            ← React entry point
+              ├── App.jsx             ← Route definitions & lazy components
+              ├── index.css           ← Global CSS & Aurora themes
+              ├── lib/
+              │   ├── auth.js         ← Token helpers (getToken, isAuthenticated)
+              │   ├── api.js          ← API base URL & request wrapper functions
+              │   └── sectionSchemas.js ← Schema definitions for dynamic sections
+              ├── pages/
+              │   ├── Home.jsx            ← Landing page (Hero + Bento Grid + Parallax)
+              │   ├── Login.jsx           ← Login form page
+              │   ├── Register.jsx        ← Register/signup form page
+              │   ├── ViewTemplates.jsx   ← Template selection gallery (20 templates)
+              │   ├── ProvideData.jsx     ← Multi-section portfolio data form + AI upload
+              │   ├── EditPortfolio.jsx   ← Edit portfolio form
+              │   ├── AtsChecker.jsx      ← ATS score scanner page
+              │   ├── CareerTools.jsx     ← Career tools & resume analyzer
+              │   ├── PortfolioMatcher.jsx← Smart job matcher analysis page
+              │   └── PublicPortfolio.jsx ← Public share view by slug (/p/:slug)
+              ├── components/
+              │   ├── Navbar.jsx          ← Top navigation bar
+              │   ├── Profile.jsx         ← User profile view page
+              │   ├── UpdateProfile.jsx   ← Edit name/password form
+              │   ├── MyPortfolios.jsx    ← Dashboard: list + delete portfolios
+              │   ├── ChatbotWidget.jsx   ← Recruiter RAG chatbot floating widget
+              │   ├── GitHubActivity.jsx  ← GitHub commit heatmap component
+              │   ├── JDTailorWidget.jsx  ← Job description tailoring widget
+              │   ├── CustomSlugModal.jsx ← Custom URL slug creation modal
+              │   └── ui/                 ← Shared UI components
+              │       ├── Button.jsx
+              │       ├── GlassCard.jsx
+              │       ├── Input.jsx
+              │       ├── LoadingFallback.jsx
+              │       └── Parallax.jsx    ← ParallaxTilt, ParallaxScroll, ParallaxBackground
+              └── Templates/
+                  ├── Template1/  to  Template20/   ← 20 distinct design themes
+                  (Each template has a root .jsx + components/ subfolder)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  FRONTEND ROUTES  (React Router — src/App.jsx)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  PATH                                    COMPONENT          ACCESS
+  ──────────────────────────────────────  ─────────────────  ─────────────────
+  /                                       Redirect           Auto (login/home)
+  /login                                  Login.jsx          Public only
+  /register                               Register.jsx       Public only
+  /home                                   Home.jsx           Protected
+  /profile                                Profile.jsx        Protected
+  /profile/edit                           UpdateProfile.jsx  Protected
+  /viewtemplates                          ViewTemplates.jsx  Protected
+  /my-portfolios                          MyPortfolios.jsx   Protected
+  /provide-data/:templateId               ProvideData.jsx    Protected
+  /edit-portfolio/:portfolioId            EditPortfolio.jsx  Protected
+  /ats-checker                            AtsChecker.jsx     Protected
+  /career-tools                           CareerTools.jsx    Protected
+  /portfolio-matcher/:id                  PortfolioMatcher.jsx Protected
+  /p/:slug                                PublicPortfolio.jsx Public
+  /portfolio/template1/:portfolioId?      Template1.jsx      Protected
+  ...                                     ...                ...
+  /portfolio/template20/:portfolioId?     Template20.jsx     Protected
+  * (unknown)                             Redirect           Auto (login/home)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  ENVIRONMENT VARIABLES REQUIRED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Backend (.env):
+    PORT                    = 5000
+    SUPABASE_URL            = https://<your-project>.supabase.co
+    SUPABASE_SERVICE_ROLE_KEY = <supabase service role key>
+    JWT_SECRET              = <your secret key>
+    JWT_EXPIRES_IN          = 7d
+    GEMINI_API_KEY          = <google gemini api key>
+    QDRANT_URL              = http://localhost:6333  (Optional, defaults to localhost:6333)
+
+  Frontend (.env):
+    VITE_API_URL            = http://localhost:5000
+
+================================================================================
